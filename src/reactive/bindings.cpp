@@ -32,11 +32,14 @@ void bool_text_observer(lv_observer_t* observer, lv_subject_t* subject) {
     lv_label_set_text(label, lv_subject_get_int(subject) ? binding->true_text : binding->false_text);
 }
 
-void set_common_box_style(lv_obj_t* obj) {
-    lv_obj_set_style_radius(obj, 0, 0);
-    lv_obj_set_style_border_width(obj, 0, 0);
-    lv_obj_set_style_pad_all(obj, 0, 0);
+void paint_panel(lv_obj_t* obj, lv_color_t background, const view::ThemePalette& colors, int radius) {
+    lv_obj_set_style_radius(obj, radius, 0);
+    lv_obj_set_style_border_width(obj, 1, 0);
+    lv_obj_set_style_border_color(obj, colors.border, 0);
+    lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(obj, background, 0);
     lv_obj_set_style_shadow_width(obj, 0, 0);
+    lv_obj_set_style_text_color(obj, colors.text, 0);
 }
 
 void theme_observer(lv_observer_t* observer, lv_subject_t* subject) {
@@ -50,37 +53,37 @@ void theme_observer(lv_observer_t* observer, lv_subject_t* subject) {
 
     switch (role) {
         case ThemeRole::Screen:
-            set_common_box_style(obj);
+            lv_obj_set_style_radius(obj, 0, 0);
+            lv_obj_set_style_border_width(obj, 0, 0);
             lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
             lv_obj_set_style_bg_color(obj, colors.background, 0);
             lv_obj_set_style_text_color(obj, colors.text, 0);
             break;
         case ThemeRole::Surface:
-            set_common_box_style(obj);
-            lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
-            lv_obj_set_style_bg_color(obj, colors.surface, 0);
-            lv_obj_set_style_text_color(obj, colors.text, 0);
+            paint_panel(obj, colors.surface, colors, view::kPanelRadius);
             break;
         case ThemeRole::Bar:
-            set_common_box_style(obj);
-            lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
-            lv_obj_set_style_bg_color(obj, colors.bar, 0);
-            lv_obj_set_style_border_width(obj, 1, 0);
-            lv_obj_set_style_border_color(obj, colors.border, 0);
-            lv_obj_set_style_text_color(obj, colors.text, 0);
+            paint_panel(obj, colors.bar, colors, view::kPanelRadius);
             break;
         case ThemeRole::Button:
-            lv_obj_set_style_radius(obj, 4, 0);
-            lv_obj_set_style_border_width(obj, 1, 0);
-            lv_obj_set_style_border_color(obj, colors.border, 0);
-            lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
-            lv_obj_set_style_bg_color(obj, colors.button, 0);
-            lv_obj_set_style_text_color(obj, colors.text, 0);
+            paint_panel(obj, colors.button, colors, view::kControlRadius);
             lv_obj_set_style_pad_hor(obj, 8, 0);
             lv_obj_set_style_pad_ver(obj, 3, 0);
+            lv_obj_set_style_border_color(obj, colors.primary, LV_STATE_FOCUS_KEY);
+            lv_obj_set_style_bg_color(obj, colors.surface, LV_STATE_PRESSED);
             break;
         case ThemeRole::Text:
             lv_obj_set_style_text_color(obj, colors.text, 0);
+            break;
+        case ThemeRole::AccentText:
+            lv_obj_set_style_text_color(obj, colors.primary, 0);
+            break;
+        case ThemeRole::MutedText:
+            lv_obj_set_style_text_color(obj, colors.text_disabled, 0);
+            break;
+        case ThemeRole::Keycap:
+            paint_panel(obj, colors.button, colors, view::kControlRadius);
+            lv_obj_set_style_text_color(obj, colors.primary, 0);
             break;
     }
 }

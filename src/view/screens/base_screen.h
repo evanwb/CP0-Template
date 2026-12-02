@@ -32,6 +32,7 @@ public:
 
 protected:
     virtual void build_content(lv_obj_t* content) = 0;
+    lv_obj_t* make_card(lv_obj_t* content);
 
     viewmodel::BaseViewModel& view_model();
     app::AssetManager& assets();

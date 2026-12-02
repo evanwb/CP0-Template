@@ -311,6 +311,9 @@ int Application::run() {
         return 1;
     }
 
+#if LV_USE_SYSMON && LV_USE_PERF_MONITOR
+    lv_sysmon_hide_performance(display);
+#endif
     auto* standard_font = assets.load_standard_font(14);
     view::apply_lvgl_theme(display,
                            view_model.is_dark_mode(),

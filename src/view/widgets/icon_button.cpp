@@ -7,6 +7,7 @@
 
 #include "icon_button.h"
 
+#include "bindings.h"
 #include "theme.h"
 
 namespace view::widgets {
@@ -66,7 +67,7 @@ void IconButton::build() {
     if (font_) {
         lv_obj_set_style_text_font(label_, font_, 0);
     }
-    lv_obj_align(label_, LV_ALIGN_CENTER, 0, kLabelY);
+    align_icon();
 
     if (show_indicator_) {
         indicator_ = lv_obj_create(core_obj_);
@@ -86,7 +87,7 @@ void IconButton::set_text(const char* text) {
     text_ = text ? text : "";
     if (label_) {
         lv_label_set_text(label_, text_.c_str());
-        lv_obj_align(label_, LV_ALIGN_CENTER, 0, kLabelY);
+        align_icon();
     }
     apply_indicator_style();
 }
@@ -95,8 +96,26 @@ void IconButton::set_font(const lv_font_t* font) {
     font_ = font;
     if (label_ && font_) {
         lv_obj_set_style_text_font(label_, font_, 0);
-        lv_obj_align(label_, LV_ALIGN_CENTER, 0, kLabelY);
+        align_icon();
     }
+}
+
+void IconButton::set_shortcut(const char* text) {
+    if (!core_obj_) {
+        return;
+    }
+    if (!shortcut_) {
+        shortcut_ = lv_label_create(core_obj_);
+        lv_obj_set_style_text_font(shortcut_, &lv_font_montserrat_10, 0);
+        lv_obj_align(shortcut_, LV_ALIGN_LEFT_MID, 8, 0);
+        reactive::bind_theme(shortcut_, view_model_.dark_mode_subject(), reactive::ThemeRole::AccentText);
+    }
+    lv_label_set_text(shortcut_, text);
+    align_icon();
+}
+
+void IconButton::align_icon() {
+    lv_obj_align(label_, LV_ALIGN_CENTER, shortcut_ ? 7 : 0, show_indicator_ ? kLabelY : 0);
 }
 
 void IconButton::set_enabled(bool enabled) {
@@ -128,9 +147,16 @@ void IconButton::apply_theme(bool dark_mode) {
         return;
     }
 
-    lv_obj_set_style_bg_opa(core_obj_, LV_OPA_TRANSP, 0);
+    const auto colors = view::palette(dark_mode);
+    lv_obj_set_style_bg_opa(core_obj_, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(core_obj_, colors.button, 0);
+    lv_obj_set_style_radius(core_obj_, view::kControlRadius, 0);
+    lv_obj_set_style_border_width(core_obj_, 1, 0);
+    lv_obj_set_style_border_color(core_obj_, colors.border, 0);
+    lv_obj_set_style_border_color(core_obj_, colors.primary, LV_STATE_FOCUS_KEY);
+    lv_obj_set_style_bg_color(core_obj_, colors.surface, LV_STATE_PRESSED);
     if (!enabled_) {
-        lv_obj_set_style_text_color(label_, view::palette(dark_mode).text_disabled, 0);
+        lv_obj_set_style_text_color(label_, colors.text_disabled, 0);
         apply_indicator_style();
         return;
     }

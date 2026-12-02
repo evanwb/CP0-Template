@@ -13,7 +13,10 @@ namespace view {
 constexpr int kScreenWidth    = 320;
 constexpr int kScreenHeight   = 170;
 constexpr int kTitleBarHeight = 30;
-constexpr int kNavBarHeight   = 30;
+constexpr int kNavBarHeight   = 34;
+constexpr int kScreenMargin   = 8;
+constexpr int kPanelRadius    = 9;
+constexpr int kControlRadius  = 6;
 
 struct ThemePalette {
     lv_color_t background;

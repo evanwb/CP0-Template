@@ -47,13 +47,24 @@ void BaseScreen::init() {
     lv_obj_set_size(content_, LV_PCT(100), view::kScreenHeight - view::kTitleBarHeight - view::kNavBarHeight);
     lv_obj_align(content_, LV_ALIGN_TOP_MID, 0, view::kTitleBarHeight);
     lv_obj_clear_flag(content_, LV_OBJ_FLAG_SCROLLABLE);
-    reactive::bind_theme(content_, view_model_.dark_mode_subject(), reactive::ThemeRole::Surface);
 
     build_content(content_);
 }
 
 lv_obj_t* BaseScreen::root() const {
     return root_;
+}
+
+lv_obj_t* BaseScreen::make_card(lv_obj_t* content) {
+    auto* card = lv_obj_create(content);
+    lv_obj_remove_style_all(card);
+    lv_obj_set_size(card, view::kScreenWidth - 2 * view::kScreenMargin,
+                    view::kScreenHeight - view::kTitleBarHeight - view::kNavBarHeight -
+                        2 * view::kScreenMargin);
+    lv_obj_center(card);
+    lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
+    reactive::bind_theme(card, view_model_.dark_mode_subject(), reactive::ThemeRole::Surface);
+    return card;
 }
 
 viewmodel::BaseViewModel& BaseScreen::view_model() {

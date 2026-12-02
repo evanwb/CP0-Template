@@ -27,6 +27,9 @@ enum class ThemeRole {
     Bar,
     Button,
     Text,
+    AccentText,
+    MutedText,
+    Keycap,
 };
 
 void bind_theme(lv_obj_t* obj, lv_subject_t* dark_mode_subject, ThemeRole role);

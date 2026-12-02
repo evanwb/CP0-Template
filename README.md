@@ -2,17 +2,17 @@
   <picture>
     <source
       media="(prefers-color-scheme: dark)"
-      srcset="./screenshot/app-simulator-dark-darwin.png"
+      srcset="./screenshot/template-home-dark.png"
     />
     <source
       media="(prefers-color-scheme: light)"
-      srcset="./screenshot/app-simulator-light-darwin.png"
+      srcset="./screenshot/template-home-light.png"
     />
-  <img
-    src="./screenshot/app-simulator-light-darwin.png"
-    alt="CardputerZero Template running in the desktop simulator"
-    width="315"
-  />
+    <img
+      src="./screenshot/template-home-dark.png"
+      alt="Cardputer Zero template home screen"
+      width="320"
+    />
   </picture>
 </p>
 
@@ -52,10 +52,16 @@ In this example project, we used small MVVM-style structure around LVGL:
 - **Data flow**: user input triggers widget callbacks, callbacks update `BaseViewModel`, view model publishes subjects, and bound UI objects refresh automatically through LVGL observers.
 - **Platform layer**: platform code owns Linux input integration and other hardware-facing services. The nav bar maps hardware/keyboard keys `4` to `8`, plus `ESC` for quit.
 
+The shared theme uses rounded cards, inset navigation, and keyboard keycaps. The demo screens use the same theme roles so new screens can adopt the style through `reactive::bind_theme` and `BaseScreen::make_card`.
+
 Current demo UI:
 
 - Page 1: Hello World, font weight toggle, LVGL version info, light/dark theme toggle, page navigation.
 - Page 2: Counter page, increment/decrement actions, simple page navigation.
+
+<p align="center">
+  <img src="./screenshot/template-counter-dark.png" alt="Cardputer Zero template counter screen" width="320" />
+</p>
 
 ## Repository Layout
 
@@ -126,7 +132,7 @@ Theme startup behavior is configured in `config/template-app.conf`:
 dark_mode=yes
 ```
 
-Set `dark_mode` to `yes` or `no`. The parser also accepts `true`/`false` and `1`/`0`.
+Dark mode is the default. Set `dark_mode=no` to start in light mode. The parser also accepts `true`/`false` and `1`/`0`.
 Installed device builds use `/etc/template-app.conf` as the system default. Changing the theme
 from the navigation bar (keyboard shortcut `6`) writes a per-user override to
 `$XDG_CONFIG_HOME/template-app/template-app.conf`, or `~/.config/template-app/template-app.conf`
