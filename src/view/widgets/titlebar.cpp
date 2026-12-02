@@ -92,27 +92,36 @@ void TitleBar::build() {
 
     core_obj_ = lv_obj_create(parent_);
     lv_obj_remove_style_all(core_obj_);
-    lv_obj_set_size(core_obj_, LV_PCT(100), kTitleBarHeight);
-    lv_obj_align(core_obj_, LV_ALIGN_TOP_MID, 0, 0);
+    lv_obj_set_size(core_obj_, kScreenWidth - 2 * kScreenMargin, kTitleBarHeight - 5);
+    lv_obj_align(core_obj_, LV_ALIGN_TOP_MID, 0, 4);
     lv_obj_clear_flag(core_obj_, LV_OBJ_FLAG_SCROLLABLE);
     reactive::bind_theme(core_obj_, view_model_.dark_mode_subject(), reactive::ThemeRole::Bar);
+
+    auto* mark = lv_label_create(core_obj_);
+    lv_label_set_text(mark, "<>");
+    lv_obj_set_size(mark, 22, 17);
+    lv_obj_set_style_text_align(mark, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(mark, &lv_font_montserrat_10, 0);
+    lv_obj_set_style_pad_top(mark, 2, 0);
+    lv_obj_align(mark, LV_ALIGN_LEFT_MID, 6, 0);
+    reactive::bind_theme(mark, view_model_.dark_mode_subject(), reactive::ThemeRole::Keycap);
 
     auto* title = lv_label_create(core_obj_);
     lv_label_bind_text(title, view_model_.title_subject(), nullptr);
     lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(title, 142);
+    lv_obj_set_size(title, 130, 18);
     const lv_font_t* title_font = assets_.load_standard_font(14);
     lv_obj_set_style_text_font(title, title_font ? title_font : &lv_font_montserrat_14, 0);
-    lv_obj_align(title, LV_ALIGN_LEFT_MID, 8, 0);
-    reactive::bind_theme(title, view_model_.dark_mode_subject(), reactive::ThemeRole::Text);
+    lv_obj_align(title, LV_ALIGN_LEFT_MID, 35, 0);
+    reactive::bind_theme(title, view_model_.dark_mode_subject(), reactive::ThemeRole::AccentText);
 
     auto* status = lv_obj_create(core_obj_);
     lv_obj_remove_style_all(status);
-    lv_obj_set_size(status, 160, LV_PCT(100));
+    lv_obj_set_size(status, 132, LV_PCT(100));
     lv_obj_align(status, LV_ALIGN_RIGHT_MID, -5, 0);
     lv_obj_set_flex_flow(status, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(status, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(status, 3, 0);
+    lv_obj_set_style_pad_column(status, 2, 0);
     lv_obj_clear_flag(status, LV_OBJ_FLAG_SCROLLABLE);
 
     const lv_font_t* icon_font = assets_.load_font("Phosphor-Fill.ttf", 16);
@@ -120,9 +129,9 @@ void TitleBar::build() {
         icon_font = &lv_font_montserrat_14;
     }
     const lv_font_t* status_font =
-        assets_.load_standard_font(14, app::StandardFontWeight::Regular);
+        assets_.load_standard_font(12, app::StandardFontWeight::Regular);
     if (!status_font) {
-        status_font = &lv_font_montserrat_14;
+        status_font = &lv_font_montserrat_12;
     }
     wifi_label_ = lv_label_create(status);
     configure_label(wifi_label_, view_model_.dark_mode_subject(), icon_font, 18);
@@ -131,9 +140,9 @@ void TitleBar::build() {
     battery_icon_label_ = lv_label_create(status);
     configure_label(battery_icon_label_, view_model_.dark_mode_subject(), icon_font, 18);
     battery_percent_label_ = lv_label_create(status);
-    configure_label(battery_percent_label_, view_model_.dark_mode_subject(), status_font, 40);
+    configure_label(battery_percent_label_, view_model_.dark_mode_subject(), status_font, 31);
     time_label_ = lv_label_create(status);
-    configure_label(time_label_, view_model_.dark_mode_subject(), status_font, 42);
+    configure_label(time_label_, view_model_.dark_mode_subject(), status_font, 35);
 
     refresh_time();
     refresh_device_status();

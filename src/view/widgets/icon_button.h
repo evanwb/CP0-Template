@@ -33,6 +33,7 @@ public:
     void build() override;
     void set_text(const char* text);
     void set_font(const lv_font_t* font);
+    void set_shortcut(const char* text);
     void set_enabled(bool enabled);
 
 private:
@@ -53,7 +54,9 @@ private:
     bool show_indicator_{false};
     lv_obj_t* label_{nullptr};
     lv_obj_t* indicator_{nullptr};
+    lv_obj_t* shortcut_{nullptr};
     bool enabled_{true};
+    void align_icon();
 
 };
 

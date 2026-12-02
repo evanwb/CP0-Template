@@ -60,7 +60,7 @@ void HelpPopup::build() {
     lv_obj_remove_style_all(panel_);
     lv_obj_set_size(panel_, 292, 146);
     lv_obj_center(panel_);
-    lv_obj_set_style_radius(panel_, 6, 0);
+    lv_obj_set_style_radius(panel_, view::kPanelRadius, 0);
     lv_obj_set_style_bg_opa(panel_, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(panel_, 1, 0);
     lv_obj_set_style_shadow_width(panel_, 14, 0);
@@ -78,7 +78,7 @@ void HelpPopup::build() {
     page_badge_ = lv_label_create(panel_);
     auto* badge_font = assets_.load_standard_font(11);
     lv_obj_set_style_text_font(page_badge_, badge_font ? badge_font : &lv_font_montserrat_12, 0);
-    lv_obj_set_style_radius(page_badge_, 3, 0);
+    lv_obj_set_style_radius(page_badge_, view::kControlRadius, 0);
     lv_obj_set_style_pad_hor(page_badge_, 6, 0);
     lv_obj_set_style_pad_ver(page_badge_, 2, 0);
     lv_obj_align(page_badge_, LV_ALIGN_TOP_RIGHT, -10, 7);
@@ -179,7 +179,7 @@ void HelpPopup::apply_theme() {
     lv_obj_set_style_bg_color(panel_, colors.surface, 0);
     lv_obj_set_style_border_color(panel_, colors.border, 0);
     lv_obj_set_style_shadow_color(panel_, lv_color_black(), 0);
-    lv_obj_set_style_text_color(title_, colors.text, 0);
+    lv_obj_set_style_text_color(title_, colors.primary, 0);
     lv_obj_set_style_bg_color(page_badge_, colors.primary, 0);
     lv_obj_set_style_bg_opa(page_badge_, LV_OPA_20, 0);
     lv_obj_set_style_text_color(page_badge_, colors.primary, 0);

@@ -20,7 +20,7 @@ struct IconSpec {
     lv_event_cb_t click_cb;
 };
 
-constexpr std::array<int32_t, 5> kNavButtonXOffsets = {30, 17, 2, -15, -30};
+constexpr std::array<const char*, 5> kHomeShortcuts = {"4", "5", "6", "7", "8"};
 
 struct ShortcutSpec {
     const char* key;
@@ -62,13 +62,13 @@ void NavBar::build() {
 
     core_obj_ = lv_obj_create(parent_);
     lv_obj_remove_style_all(core_obj_);
-    lv_obj_set_size(core_obj_, LV_PCT(100), kNavBarHeight);
-    lv_obj_align(core_obj_, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_size(core_obj_, kScreenWidth - 2 * kScreenMargin, kNavBarHeight - 4);
+    lv_obj_align(core_obj_, LV_ALIGN_BOTTOM_MID, 0, -3);
     lv_obj_clear_flag(core_obj_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_flex_flow(core_obj_, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(core_obj_, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_left(core_obj_, 8, 0);
-    lv_obj_set_style_pad_right(core_obj_, 8, 0);
+    lv_obj_set_style_pad_hor(core_obj_, 5, 0);
+    lv_obj_set_style_pad_ver(core_obj_, 0, 0);
     reactive::bind_theme(core_obj_, view_model_.dark_mode_subject(), reactive::ThemeRole::Bar);
 
     create_icon_buttons();
@@ -84,16 +84,12 @@ void NavBar::create_shortcut_hints() {
     lv_obj_set_size(shortcut_bar_, LV_PCT(100), LV_PCT(100));
     lv_obj_set_flex_flow(shortcut_bar_, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(shortcut_bar_, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_hor(shortcut_bar_, 10, 0);
+    lv_obj_set_style_pad_hor(shortcut_bar_, 5, 0);
     lv_obj_clear_flag(shortcut_bar_, LV_OBJ_FLAG_SCROLLABLE);
 
-    const lv_font_t* key_font = assets_.load_standard_font(14);
-    if (!key_font) {
-        key_font = &lv_font_montserrat_14;
-    }
-    const lv_font_t* text_font = assets_.load_standard_font(14, app::StandardFontWeight::Regular);
+    const lv_font_t* text_font = assets_.load_standard_font(12, app::StandardFontWeight::Regular);
     if (!text_font) {
-        text_font = &lv_font_montserrat_14;
+        text_font = &lv_font_montserrat_12;
     }
 
     for (size_t index = 0; index < kButterShortcuts.size(); ++index) {
@@ -103,13 +99,15 @@ void NavBar::create_shortcut_hints() {
         lv_obj_set_size(item, LV_SIZE_CONTENT, LV_PCT(100));
         lv_obj_set_flex_flow(item, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(item, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_style_pad_column(item, 3, 0);
+        lv_obj_set_style_pad_column(item, 5, 0);
         lv_obj_clear_flag(item, LV_OBJ_FLAG_SCROLLABLE);
 
         auto* key = lv_label_create(item);
         lv_label_set_text(key, shortcut.key);
-        lv_obj_set_style_text_font(key, key_font, 0);
-        shortcut_key_labels_[index] = key;
+        lv_obj_set_style_text_font(key, &lv_font_montserrat_10, 0);
+        lv_obj_set_style_pad_hor(key, 5, 0);
+        lv_obj_set_style_pad_ver(key, 2, 0);
+        reactive::bind_theme(key, view_model_.dark_mode_subject(), reactive::ThemeRole::Keycap);
 
         auto* label = lv_label_create(item);
         lv_label_set_text(label, shortcut.action);
@@ -121,22 +119,21 @@ void NavBar::create_shortcut_hints() {
 void NavBar::create_icon_buttons() {
     const auto light_color = view::palette(false).text;
     const auto dark_color = view::palette(true).text;
-    icon_font_ = assets_.load_font("Phosphor-Fill.ttf", 22);
+    icon_font_ = assets_.load_font("Phosphor-Fill.ttf", 17);
 
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         icon_buttons_[i] = std::make_unique<IconButton>(core_obj_,
                                                         view_model_,
-                                                        32,
-                                                        24,
+                                                        52,
+                                                        22,
                                                         "",
                                                         icon_font_ ? icon_font_ : &lv_font_montserrat_14,
                                                         light_color,
                                                         dark_color,
                                                         nullptr,
-                                                        &view_model_,
-                                                        true);
+                                                        &view_model_);
         icon_buttons_[i]->build();
-        lv_obj_set_style_translate_x(icon_buttons_[i]->root(), kNavButtonXOffsets[i], 0);
+        icon_buttons_[i]->set_shortcut(kHomeShortcuts[i]);
         platform::register_nav_button(i, icon_buttons_[i]->root());
     }
 }
@@ -144,7 +141,6 @@ void NavBar::create_icon_buttons() {
 void NavBar::update_icon_buttons() {
     const bool is_butter_page = view_model_.current_page() == model::AppPage::Butter;
     const bool is_dark_mode = view_model_.is_dark_mode();
-    const auto colors = view::palette(is_dark_mode);
     const char* theme_icon = is_dark_mode ? ICON_SUN : ICON_MOON;
     /* nav bar icons showed on apple screen */
     const std::array<IconSpec, 5> apple_icons = {{
@@ -164,11 +160,6 @@ void NavBar::update_icon_buttons() {
     }};
 
     platform::set_nav_shortcut_mode(is_butter_page);
-    for (auto* key_label : shortcut_key_labels_) {
-        if (key_label) {
-            lv_obj_set_style_text_color(key_label, colors.primary, 0);
-        }
-    }
     if (shortcut_bar_) {
         if (is_butter_page) {
             lv_obj_remove_flag(shortcut_bar_, LV_OBJ_FLAG_HIDDEN);
