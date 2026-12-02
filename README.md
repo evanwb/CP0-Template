@@ -8,11 +8,11 @@
       media="(prefers-color-scheme: light)"
       srcset="./screenshot/template-home-light.png"
     />
-  <img
-    src="./screenshot/template-home-dark.png"
-    alt="Cardputer Zero template home screen"
-    width="320"
-  />
+    <img
+      src="./screenshot/template-home-dark.png"
+      alt="Cardputer Zero template home screen"
+      width="320"
+    />
   </picture>
 </p>
 
@@ -57,7 +57,11 @@ The shared theme uses rounded cards, inset navigation, and keyboard keycaps. The
 Current demo UI:
 
 - Page 1: Hello World, font weight toggle, LVGL version info, light/dark theme toggle, page navigation.
-- Page 2: Counter page, increment/decrement actions, simple page navigation. [Counter preview](./screenshot/template-counter-dark.png)
+- Page 2: Counter page, increment/decrement actions, simple page navigation.
+
+<p align="center">
+  <img src="./screenshot/template-counter-dark.png" alt="Cardputer Zero template counter screen" width="320" />
+</p>
 
 ## Repository Layout
 
