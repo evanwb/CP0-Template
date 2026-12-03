@@ -34,7 +34,7 @@ void BaseScreen::init() {
     lv_obj_clear_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_set_size(root_, view::kScreenWidth, view::kScreenHeight);
-    reactive::bind_theme(root_, view_model_.dark_mode_subject(), reactive::ThemeRole::Screen);
+    reactive::bind_theme(root_, view_model_.theme_subject(), reactive::ThemeRole::Screen);
 
     title_bar_ = std::make_unique<view::widgets::TitleBar>(root_, view_model_, assets_);
     title_bar_->build();
@@ -63,7 +63,7 @@ lv_obj_t* BaseScreen::make_card(lv_obj_t* content) {
                         2 * view::kScreenMargin);
     lv_obj_center(card);
     lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
-    reactive::bind_theme(card, view_model_.dark_mode_subject(), reactive::ThemeRole::Surface);
+    reactive::bind_theme(card, view_model_.theme_subject(), reactive::ThemeRole::Surface);
     return card;
 }
 

@@ -39,7 +39,7 @@ public:
 
     lv_display_t* display() const;
     bool process_events();
-    void bind_dark_mode(lv_subject_t* dark_mode_subject);
+    void bind_theme(lv_subject_t* theme_subject);
 
 private:
     static void flush_cb(lv_display_t* display, const lv_area_t* area, uint8_t* px_map);

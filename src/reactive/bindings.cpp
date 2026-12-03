@@ -49,7 +49,7 @@ void theme_observer(lv_observer_t* observer, lv_subject_t* subject) {
     }
 
     const auto role = static_cast<ThemeRole>(reinterpret_cast<uintptr_t>(lv_observer_get_user_data(observer)));
-    const auto colors = view::palette(lv_subject_get_int(subject) != 0);
+    const auto colors = view::palette(static_cast<model::AppTheme>(lv_subject_get_int(subject)));
 
     switch (role) {
         case ThemeRole::Screen:
@@ -90,19 +90,19 @@ void theme_observer(lv_observer_t* observer, lv_subject_t* subject) {
 
 } // namespace
 
-void bind_theme(lv_obj_t* obj, lv_subject_t* dark_mode_subject, ThemeRole role) {
-    if (!obj || !dark_mode_subject) {
+void bind_theme(lv_obj_t* obj, lv_subject_t* theme_subject, ThemeRole role) {
+    if (!obj || !theme_subject) {
         return;
     }
 
-    lv_subject_add_observer_obj(dark_mode_subject,
+    lv_subject_add_observer_obj(theme_subject,
                                 theme_observer,
                                 obj,
                                 reinterpret_cast<void*>(static_cast<uintptr_t>(role)));
 }
 
-void bind_theme(lv_obj_t* obj, Subject& dark_mode_subject, ThemeRole role) {
-    bind_theme(obj, dark_mode_subject.native(), role);
+void bind_theme(lv_obj_t* obj, Subject& theme_subject, ThemeRole role) {
+    bind_theme(obj, theme_subject.native(), role);
 }
 
 void bind_bool_text(lv_obj_t* label,

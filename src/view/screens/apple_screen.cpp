@@ -55,7 +55,7 @@ AppleScreen::AppleScreen(viewmodel::BaseViewModel& view_model, app::AssetManager
 
 void AppleScreen::build_content(lv_obj_t* content) {
     auto* card = make_card(content);
-    auto* dark_mode = view_model().dark_mode_subject();
+    auto* theme = view_model().theme_subject();
 
     auto* hello = lv_label_create(card);
     lv_label_bind_text(hello, view_model().greeting_subject(), nullptr);
@@ -68,20 +68,20 @@ void AppleScreen::build_content(lv_obj_t* content) {
     };
     lv_obj_add_event_cb(hello, cleanup_font_binding, LV_EVENT_DELETE, fonts);
     lv_subject_add_observer_obj(view_model().bold_text_subject(), apple_text_font_observer, hello, fonts);
-    reactive::bind_theme(hello, dark_mode, reactive::ThemeRole::Text);
+    reactive::bind_theme(hello, theme, reactive::ThemeRole::Text);
 
     auto* weight = lv_label_create(card);
     lv_obj_set_pos(weight, 14, 47);
     lv_obj_set_style_text_font(weight, &lv_font_montserrat_12, 0);
     reactive::bind_bool_text(weight, view_model().bold_text_subject(), "Regular weight", "Bold weight");
-    reactive::bind_theme(weight, dark_mode, reactive::ThemeRole::AccentText);
+    reactive::bind_theme(weight, theme, reactive::ThemeRole::AccentText);
 
     auto* info = lv_label_create(card);
     lv_label_set_text_fmt(info, "LVGL %d.%d.%d", LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH);
     lv_obj_set_pos(info, 14, 64);
     lv_obj_set_style_text_font(info, &lv_font_montserrat_12, 0);
     lv_subject_add_observer_obj(view_model().info_visible_subject(), info_visible_observer, info, nullptr);
-    reactive::bind_theme(info, dark_mode, reactive::ThemeRole::MutedText);
+    reactive::bind_theme(info, theme, reactive::ThemeRole::MutedText);
 
     const auto add_hint = [&](int y, const char* shortcut, const char* action) {
         auto* key = lv_label_create(card);
@@ -91,13 +91,13 @@ void AppleScreen::build_content(lv_obj_t* content) {
         lv_obj_set_style_text_font(key, &lv_font_montserrat_10, 0);
         lv_obj_set_style_text_align(key, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_pad_top(key, 2, 0);
-        reactive::bind_theme(key, dark_mode, reactive::ThemeRole::Keycap);
+        reactive::bind_theme(key, theme, reactive::ThemeRole::Keycap);
 
         auto* caption = lv_label_create(card);
         lv_label_set_text(caption, action);
         lv_obj_set_pos(caption, 229, y + 3);
         lv_obj_set_style_text_font(caption, &lv_font_montserrat_10, 0);
-        reactive::bind_theme(caption, dark_mode, reactive::ThemeRole::MutedText);
+        reactive::bind_theme(caption, theme, reactive::ThemeRole::MutedText);
     };
 
     add_hint(23, "Fn+H", "Help");

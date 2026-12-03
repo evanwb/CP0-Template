@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "app_theme.h"
+
 namespace model {
 
 enum class AppPage {
@@ -18,16 +20,17 @@ public:
     const char* app_title() const;
     const char* greeting() const;
 
-    bool dark_mode() const;
-    void set_dark_mode(bool enabled);
-    void toggle_dark_mode();
+    AppTheme theme() const;
+    const ThemeSelection& themes() const { return themes_; }
+    void set_theme(AppTheme theme);
+    void set_themes(ThemeSelection themes) { themes_ = themes; }
 
     AppPage current_page() const;
     void set_current_page(AppPage page);
     void toggle_page();
 
 private:
-    bool dark_mode_ = true;
+    ThemeSelection themes_;
     AppPage current_page_ = AppPage::Apple;
 };
 

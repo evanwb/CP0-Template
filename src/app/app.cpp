@@ -15,6 +15,7 @@
 #include "screen_manager.h"
 #include "base_viewmodel.h"
 #include "theme.h"
+#include "theme_popup.h"
 #include "toast.h"
 
 #include <cstdlib>
@@ -60,9 +61,12 @@ void quit_requested_observer(lv_observer_t* observer, lv_subject_t* subject) {
     }
 }
 
-struct DarkModePersistence {
+struct ThemeRuntime {
     std::string config_path;
-    bool last_dark_mode;
+    model::AppTheme last_theme;
+    const viewmodel::BaseViewModel& view_model;
+    lv_display_t* display;
+    const lv_font_t* font;
 };
 
 std::string writable_config_path() {
@@ -85,26 +89,23 @@ std::string writable_config_path() {
 #endif
 }
 
-void persist_dark_mode_observer(lv_observer_t* observer, lv_subject_t* subject) {
-    auto* persistence = static_cast<DarkModePersistence*>(lv_observer_get_user_data(observer));
-    if (!persistence) {
+void theme_changed_observer(lv_observer_t* observer, lv_subject_t* subject) {
+    auto* runtime = static_cast<ThemeRuntime*>(lv_observer_get_user_data(observer));
+    if (!runtime) {
         return;
     }
-    const bool dark_mode = lv_subject_get_int(subject) != 0;
-    if (dark_mode == persistence->last_dark_mode) {
+    const auto theme = static_cast<model::AppTheme>(lv_subject_get_int(subject));
+    if (theme == runtime->last_theme) {
         return;
     }
-    persistence->last_dark_mode = dark_mode;
+    runtime->last_theme = theme;
+    view::apply_lvgl_theme(runtime->display, theme, runtime->font);
 
-    ApplicationConfig config;
-    config.dark_mode = dark_mode;
     std::string error;
-    if (save_application_config(persistence->config_path, config, error)) {
-        LOG_INFO("saved config: {} (dark_mode={})",
-                 persistence->config_path,
-                 config.dark_mode ? "yes" : "no");
+    if (save_application_config(runtime->config_path, {runtime->view_model.themes()}, error)) {
+        LOG_INFO("saved config: {} (theme={})", runtime->config_path, model::theme_option(theme).key);
     } else {
-        LOG_WARN("failed to save config {}: {}", persistence->config_path, error);
+        LOG_WARN("failed to save config {}: {}", runtime->config_path, error);
     }
 }
 
@@ -113,9 +114,16 @@ public:
     ShortcutController(viewmodel::BaseViewModel& view_model, AssetManager& assets)
         : view_model_(view_model),
           toast_(std::make_unique<view::widgets::Toast>(lv_layer_top(), view_model, assets)),
-          help_popup_(std::make_unique<view::widgets::HelpPopup>(lv_layer_top(), view_model, assets)) {
+          help_popup_(std::make_unique<view::widgets::HelpPopup>(lv_layer_top(), view_model, assets)),
+          theme_popup_(lv_layer_top(), view_model),
+          last_theme_(view_model.theme()) {
         toast_->build();
         help_popup_->build();
+        theme_popup_.build();
+        lv_subject_add_observer_obj(view_model_.theme_subject(), theme_hint_observer,
+                                    toast_->root(), this);
+        lv_subject_add_observer_obj(view_model_.theme_picker_subject(), theme_picker_observer,
+                                    toast_->root(), this);
         platform::set_global_key_listener(global_key_listener, this);
         platform::set_key_release_listener(key_release_listener, this);
     }
@@ -127,6 +135,9 @@ public:
 
 private:
     bool handle_key(uint32_t key, bool long_pressed) {
+        if (!long_pressed && key != theme_key_pressed_) {
+            theme_key_pressed_ = 0;
+        }
         if (key == platform::kKeyPrintScreen) {
             if (!long_pressed) {
                 const auto result = platform::screenshot::capture_active_screen();
@@ -149,6 +160,19 @@ private:
             return true;
         }
 
+        if (theme_popup_.visible()) {
+            if (!long_pressed) {
+                if (key == LV_KEY_ENTER) {
+                    if (auto* indev = lv_indev_active()) {
+                        lv_indev_reset(indev, nullptr);
+                        lv_indev_wait_release(indev);
+                    }
+                }
+                theme_popup_.handle_key(key);
+            }
+            return true;
+        }
+
         if (key == platform::kKeyHelp) {
             if (!long_pressed) {
                 toast_->hide();
@@ -165,6 +189,16 @@ private:
         if (help_popup_->visible()) {
             if (key == LV_KEY_ESC && !long_pressed) {
                 help_popup_->hide();
+            }
+            return true;
+        }
+
+        if (key == '6' || key == 't' || key == 'T') {
+            if (!long_pressed) {
+                theme_key_pressed_ = key;
+            } else if (theme_key_pressed_ == key) {
+                theme_key_pressed_ = 0;
+                view_model_.set_theme_picker_visible(true);
             }
             return true;
         }
@@ -198,6 +232,11 @@ private:
     }
 
     void handle_release(uint32_t key) {
+        if (key == theme_key_pressed_) {
+            theme_key_pressed_ = 0;
+            view_model_.toggle_theme();
+            return;
+        }
         if (key != exit_key_pressed_) {
             return;
         }
@@ -227,9 +266,28 @@ private:
         }
     }
 
+    static void theme_hint_observer(lv_observer_t* observer, lv_subject_t*) {
+        auto* controller = static_cast<ShortcutController*>(lv_observer_get_user_data(observer));
+        const auto theme = controller->view_model_.theme();
+        if (controller->last_theme_ != theme && !controller->theme_popup_.visible()) {
+            controller->toast_->show("Hold 6 or T for the theme menu");
+        }
+        controller->last_theme_ = theme;
+    }
+
+    static void theme_picker_observer(lv_observer_t* observer, lv_subject_t* subject) {
+        auto* controller = static_cast<ShortcutController*>(lv_observer_get_user_data(observer));
+        if (lv_subject_get_int(subject)) {
+            controller->toast_->hide();
+        }
+    }
+
     viewmodel::BaseViewModel& view_model_;
     std::unique_ptr<view::widgets::Toast> toast_;
     std::unique_ptr<view::widgets::HelpPopup> help_popup_;
+    view::widgets::ThemePopup theme_popup_;
+    model::AppTheme last_theme_;
+    uint32_t theme_key_pressed_{0};
     uint32_t exit_key_pressed_{0};
     bool exit_armed_{false};
 };
@@ -292,10 +350,9 @@ int Application::run() {
     ApplicationConfig config;
     std::string config_error;
     if (load_application_config(loaded_config_path, config, config_error)) {
-        view_model.set_dark_mode(config.dark_mode);
-        LOG_INFO("loaded config: {} (dark_mode={})",
-                 loaded_config_path,
-                 config.dark_mode ? "yes" : "no");
+        view_model.set_themes(config.themes);
+        LOG_INFO("loaded config: {} (theme={})", loaded_config_path,
+                 model::theme_option(config.themes.active).key);
     } else {
         LOG_WARN("failed to load config {}: {}; using defaults", loaded_config_path, config_error);
     }
@@ -314,23 +371,22 @@ int Application::run() {
 #if LV_USE_SYSMON && LV_USE_PERF_MONITOR
     lv_sysmon_hide_performance(display);
 #endif
-    auto* standard_font = assets.load_standard_font(14);
-    view::apply_lvgl_theme(display,
-                           view_model.is_dark_mode(),
-                           standard_font ? standard_font : LV_FONT_DEFAULT);
+    const lv_font_t* standard_font = assets.load_standard_font(14);
+    if (!standard_font) standard_font = LV_FONT_DEFAULT;
+    view::apply_lvgl_theme(display, view_model.theme(), standard_font);
 
 #if USE_DESKTOP
-    simulator_frame.bind_dark_mode(view_model.dark_mode_subject());
+    simulator_frame.bind_theme(view_model.theme_subject());
 #endif
 
     ScreenManager screen_manager(view_model, assets);
     screen_manager.start();
     ShortcutController shortcuts(view_model, assets);
 
-    DarkModePersistence dark_mode_persistence{user_config_path, view_model.is_dark_mode()};
-    auto* dark_mode_observer = lv_subject_add_observer(view_model.dark_mode_subject(),
-                                                        persist_dark_mode_observer,
-                                                        &dark_mode_persistence);
+    ThemeRuntime theme_runtime{user_config_path, view_model.theme(), view_model, display, standard_font};
+    auto* theme_observer = lv_subject_add_observer(view_model.theme_subject(),
+                                                  theme_changed_observer,
+                                                  &theme_runtime);
 
     bool running = true;
     auto* quit_observer = lv_subject_add_observer(view_model.quit_requested_subject(),
@@ -351,8 +407,8 @@ int Application::run() {
     if (quit_observer) {
         lv_observer_remove(quit_observer);
     }
-    if (dark_mode_observer) {
-        lv_observer_remove(dark_mode_observer);
+    if (theme_observer) {
+        lv_observer_remove(theme_observer);
     }
 
     return 0;

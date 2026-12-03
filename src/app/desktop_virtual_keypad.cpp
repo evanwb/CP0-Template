@@ -379,10 +379,13 @@ bool DesktopVirtualKeypad::handle_pointer(int32_t x, int32_t y, bool pressed) {
         }
         else if (hit >= 0 && static_cast<size_t>(hit) < kMatrixKeyCount &&
                  kKeys[static_cast<size_t>(hit)].kind == KeyKind::Character &&
-                 kKeys[static_cast<size_t>(hit)].base == '4' && mode_ == Mode::Base &&
+                 mode_ == Mode::Base &&
                  !fn_active_ && !ctrl_active_ && !alt_active_) {
-            held_pointer_key_ = '4';
-            emit_key_state(held_pointer_key_, true);
+            const char base = kKeys[static_cast<size_t>(hit)].base;
+            if (base == '4' || base == '6' || base == 't') {
+                held_pointer_key_ = base;
+                emit_key_state(held_pointer_key_, true);
+            }
         }
         return hit >= 0;
     }

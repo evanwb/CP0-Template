@@ -16,16 +16,12 @@ const char* BaseModel::greeting() const {
     return "Hello World";
 }
 
-bool BaseModel::dark_mode() const {
-    return dark_mode_;
+AppTheme BaseModel::theme() const {
+    return themes_.active;
 }
 
-void BaseModel::set_dark_mode(bool enabled) {
-    dark_mode_ = enabled;
-}
-
-void BaseModel::toggle_dark_mode() {
-    dark_mode_ = !dark_mode_;
+void BaseModel::set_theme(AppTheme theme) {
+    themes_.select(theme);
 }
 
 AppPage BaseModel::current_page() const {

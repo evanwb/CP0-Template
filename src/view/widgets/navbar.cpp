@@ -18,9 +18,18 @@ namespace {
 struct IconSpec {
     const char* text;
     lv_event_cb_t click_cb;
+    lv_event_code_t event = LV_EVENT_CLICKED;
 };
 
-constexpr std::array<const char*, 5> kHomeShortcuts = {"4", "5", "6", "7", "8"};
+// Screen-relative centers of the Cardputer Zero's 4 through 8 keys.
+constexpr int kFirstKeyCenter = 49;
+constexpr int kKeyPitch = 57;
+constexpr int kButtonWidth = 52;
+constexpr std::size_t kThemeButton = 2;
+
+const char* theme_icon(model::AppTheme theme) {
+    return model::theme_option(theme).dark ? ICON_SUN : ICON_MOON;
+}
 
 struct ShortcutSpec {
     const char* key;
@@ -65,16 +74,12 @@ void NavBar::build() {
     lv_obj_set_size(core_obj_, kScreenWidth - 2 * kScreenMargin, kNavBarHeight - 4);
     lv_obj_align(core_obj_, LV_ALIGN_BOTTOM_MID, 0, -3);
     lv_obj_clear_flag(core_obj_, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_flex_flow(core_obj_, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(core_obj_, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_hor(core_obj_, 5, 0);
-    lv_obj_set_style_pad_ver(core_obj_, 0, 0);
-    reactive::bind_theme(core_obj_, view_model_.dark_mode_subject(), reactive::ThemeRole::Bar);
+    reactive::bind_theme(core_obj_, view_model_.theme_subject(), reactive::ThemeRole::Bar);
 
     create_icon_buttons();
     create_shortcut_hints();
     page_observer_ = reactive::observe_obj(core_obj_, view_model_.current_page_subject(), update_icons_cb, this);
-    theme_observer_ = reactive::observe_obj(core_obj_, view_model_.dark_mode_subject(), update_icons_cb, this);
+    theme_observer_ = reactive::observe_obj(core_obj_, view_model_.theme_subject(), update_theme_icon_cb, this);
     update_icon_buttons();
 }
 
@@ -82,6 +87,7 @@ void NavBar::create_shortcut_hints() {
     shortcut_bar_ = lv_obj_create(core_obj_);
     lv_obj_remove_style_all(shortcut_bar_);
     lv_obj_set_size(shortcut_bar_, LV_PCT(100), LV_PCT(100));
+    lv_obj_center(shortcut_bar_);
     lv_obj_set_flex_flow(shortcut_bar_, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(shortcut_bar_, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_hor(shortcut_bar_, 5, 0);
@@ -107,46 +113,43 @@ void NavBar::create_shortcut_hints() {
         lv_obj_set_style_text_font(key, &lv_font_montserrat_10, 0);
         lv_obj_set_style_pad_hor(key, 5, 0);
         lv_obj_set_style_pad_ver(key, 2, 0);
-        reactive::bind_theme(key, view_model_.dark_mode_subject(), reactive::ThemeRole::Keycap);
+        reactive::bind_theme(key, view_model_.theme_subject(), reactive::ThemeRole::Keycap);
 
         auto* label = lv_label_create(item);
         lv_label_set_text(label, shortcut.action);
         lv_obj_set_style_text_font(label, text_font, 0);
-        reactive::bind_theme(label, view_model_.dark_mode_subject(), reactive::ThemeRole::Text);
+        reactive::bind_theme(label, view_model_.theme_subject(), reactive::ThemeRole::Text);
     }
 }
 
 void NavBar::create_icon_buttons() {
-    const auto light_color = view::palette(false).text;
-    const auto dark_color = view::palette(true).text;
     icon_font_ = assets_.load_font("Phosphor-Fill.ttf", 17);
 
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         icon_buttons_[i] = std::make_unique<IconButton>(core_obj_,
                                                         view_model_,
-                                                        52,
+                                                        kButtonWidth,
                                                         22,
                                                         "",
                                                         icon_font_ ? icon_font_ : &lv_font_montserrat_14,
-                                                        light_color,
-                                                        dark_color,
                                                         nullptr,
                                                         &view_model_);
         icon_buttons_[i]->build();
-        icon_buttons_[i]->set_shortcut(kHomeShortcuts[i]);
+        const int center = kFirstKeyCenter + static_cast<int>(i) * kKeyPitch;
+        lv_obj_align(icon_buttons_[i]->root(), LV_ALIGN_LEFT_MID,
+                     center - kScreenMargin - lv_obj_get_style_border_width(core_obj_, LV_PART_MAIN) -
+                         kButtonWidth / 2, 0);
         platform::register_nav_button(i, icon_buttons_[i]->root());
     }
 }
 
 void NavBar::update_icon_buttons() {
     const bool is_butter_page = view_model_.current_page() == model::AppPage::Butter;
-    const bool is_dark_mode = view_model_.is_dark_mode();
-    const char* theme_icon = is_dark_mode ? ICON_SUN : ICON_MOON;
     /* nav bar icons showed on apple screen */
     const std::array<IconSpec, 5> apple_icons = {{
         {ICON_SIGN_OUT, request_quit_cb},
         {ICON_TEXT_BOLD, toggle_bold_text_cb},
-        {theme_icon, toggle_theme_cb},
+        {theme_icon(view_model_.theme()), theme_press_cb, LV_EVENT_ALL},
         {ICON_INFO, show_info_cb},
         {ICON_SQUARE_ARROW_RIGHT, toggle_page_cb},
     }};
@@ -184,7 +187,7 @@ void NavBar::update_icon_buttons() {
             else {
                 lv_obj_remove_flag(button->root(), LV_OBJ_FLAG_HIDDEN);
             }
-            lv_obj_remove_event_cb(button->root(), toggle_theme_cb);
+            lv_obj_remove_event_cb(button->root(), theme_press_cb);
             lv_obj_remove_event_cb(button->root(), toggle_page_cb);
             lv_obj_remove_event_cb(button->root(), toggle_bold_text_cb);
             lv_obj_remove_event_cb(button->root(), increment_counter_cb);
@@ -192,7 +195,7 @@ void NavBar::update_icon_buttons() {
             lv_obj_remove_event_cb(button->root(), show_info_cb);
             lv_obj_remove_event_cb(button->root(), request_quit_cb);
             if (icons[i].click_cb) {
-                lv_obj_add_event_cb(button->root(), icons[i].click_cb, LV_EVENT_CLICKED, &view_model_);
+                lv_obj_add_event_cb(button->root(), icons[i].click_cb, icons[i].event, &view_model_);
                 button->set_enabled(true);
             }
             else {
@@ -202,10 +205,12 @@ void NavBar::update_icon_buttons() {
     }
 }
 
-void NavBar::toggle_theme_cb(lv_event_t* event) {
+void NavBar::theme_press_cb(lv_event_t* event) {
     auto* view_model = static_cast<viewmodel::BaseViewModel*>(lv_event_get_user_data(event));
-    if (view_model) {
-        view_model->toggle_dark_mode();
+    if (lv_event_get_code(event) == LV_EVENT_SHORT_CLICKED) {
+        view_model->toggle_theme();
+    } else if (lv_event_get_code(event) == LV_EVENT_LONG_PRESSED) {
+        view_model->set_theme_picker_visible(true);
     }
 }
 
@@ -257,6 +262,13 @@ void NavBar::update_icons_cb(lv_observer_t* observer, lv_subject_t* subject) {
     auto* nav_bar = static_cast<NavBar*>(lv_observer_get_user_data(observer));
     if (nav_bar) {
         nav_bar->update_icon_buttons();
+    }
+}
+
+void NavBar::update_theme_icon_cb(lv_observer_t* observer, lv_subject_t*) {
+    auto* nav_bar = static_cast<NavBar*>(lv_observer_get_user_data(observer));
+    if (nav_bar->view_model_.current_page() == model::AppPage::Apple) {
+        nav_bar->icon_buttons_[kThemeButton]->set_text(theme_icon(nav_bar->view_model_.theme()));
     }
 }
 
