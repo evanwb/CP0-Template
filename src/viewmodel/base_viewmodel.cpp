@@ -18,7 +18,7 @@ int page_to_int(model::AppPage page) {
 BaseViewModel::BaseViewModel()
     : title_subject_(model_.app_title()),
       greeting_subject_(model_.greeting()),
-      dark_mode_subject_(model_.dark_mode()),
+      theme_subject_(static_cast<int>(model_.theme())),
       current_page_subject_(page_to_int(model_.current_page())),
       counter_subject_(0),
       bold_text_subject_(false),
@@ -35,8 +35,12 @@ lv_subject_t* BaseViewModel::greeting_subject() {
     return greeting_subject_.native();
 }
 
-lv_subject_t* BaseViewModel::dark_mode_subject() {
-    return dark_mode_subject_.native();
+lv_subject_t* BaseViewModel::theme_subject() {
+    return theme_subject_.native();
+}
+
+lv_subject_t* BaseViewModel::theme_picker_subject() {
+    return theme_picker_subject_.native();
 }
 
 lv_subject_t* BaseViewModel::current_page_subject() {
@@ -59,18 +63,26 @@ lv_subject_t* BaseViewModel::quit_requested_subject() {
     return quit_requested_subject_.native();
 }
 
-bool BaseViewModel::is_dark_mode() const {
-    return model_.dark_mode();
+model::AppTheme BaseViewModel::theme() const {
+    return model_.theme();
 }
 
-void BaseViewModel::set_dark_mode(bool enabled) {
-    model_.set_dark_mode(enabled);
-    publish_all();
+void BaseViewModel::set_theme(model::AppTheme theme) {
+    model_.set_theme(theme);
+    theme_subject_.set(static_cast<int>(theme));
 }
 
-void BaseViewModel::toggle_dark_mode() {
-    model_.toggle_dark_mode();
-    publish_all();
+void BaseViewModel::set_themes(model::ThemeSelection themes) {
+    model_.set_themes(themes);
+    theme_subject_.set(static_cast<int>(themes.active));
+}
+
+void BaseViewModel::toggle_theme() {
+    set_theme(model_.themes().alternate());
+}
+
+void BaseViewModel::set_theme_picker_visible(bool visible) {
+    theme_picker_subject_.set(visible);
 }
 
 model::AppPage BaseViewModel::current_page() const {
@@ -116,7 +128,6 @@ void BaseViewModel::request_quit() {
 void BaseViewModel::publish_all() {
     title_subject_.set(model_.app_title());
     greeting_subject_.set(model_.greeting());
-    dark_mode_subject_.set(model_.dark_mode());
     current_page_subject_.set(page_to_int(model_.current_page()));
 }
 

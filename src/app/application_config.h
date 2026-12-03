@@ -6,12 +6,13 @@
 
 #pragma once
 
+#include "app_theme.h"
 #include <string>
 
 namespace app {
 
 struct ApplicationConfig {
-    bool dark_mode = true;
+    model::ThemeSelection themes;
 };
 
 bool load_application_config(const std::string& path,

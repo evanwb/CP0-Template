@@ -56,7 +56,7 @@ The shared theme uses rounded cards, inset navigation, and keyboard keycaps. The
 
 Current demo UI:
 
-- Page 1: Hello World, font weight toggle, LVGL version info, light/dark theme toggle, page navigation.
+- Page 1: Hello World, font weight toggle, LVGL version info, theme chooser, page navigation.
 - Page 2: Counter page, increment/decrement actions, simple page navigation.
 
 <p align="center">
@@ -129,12 +129,18 @@ Theme startup behavior is configured in `config/template-app.conf`:
 
 ```ini
 [application]
-dark_mode=yes
+theme=black
 ```
 
-Dark mode is the default. Set `dark_mode=no` to start in light mode. The parser also accepts `true`/`false` and `1`/`0`.
-Installed device builds use `/etc/template-app.conf` as the system default. Changing the theme
-from the navigation bar (keyboard shortcut `6`) writes a per-user override to
+The available themes are Black with mint, Gray with amber, Blue with cyan, Paper with cobalt,
+and Sand with terracotta. Black is the default. Existing `dark_mode=yes` settings load Black,
+and `dark_mode=no` loads Sand.
+
+Tap **6** or **T** to switch between the last-used dark and light themes. Hold either key to open
+the chooser. Use **F/X** or **Up/Down** to select, **Enter** to apply, and **Esc** to close.
+
+Installed device builds use `/etc/template-app.conf` as the system default. Applying a theme
+writes a per-user override to
 `$XDG_CONFIG_HOME/template-app/template-app.conf`, or `~/.config/template-app/template-app.conf`
 when `XDG_CONFIG_HOME` is not set. The per-user file takes precedence on the next launch.
 

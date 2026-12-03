@@ -10,6 +10,7 @@
 #include <cctype>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <vector>
 
 namespace app {
@@ -71,6 +72,9 @@ bool load_application_config(const std::string& path,
 
     std::string section;
     std::string line;
+    auto themes = config.themes;
+    auto legacy_theme = themes.active;
+    std::optional<model::AppTheme> explicit_theme;
     std::size_t line_number = 0;
     while (std::getline(input, line)) {
         ++line_number;
@@ -90,14 +94,34 @@ bool load_application_config(const std::string& path,
         }
 
         const auto key = lowercase(trim(line.substr(0, separator)));
-        if (section == "application" && key == "dark_mode") {
-            if (!parse_bool(line.substr(separator + 1), config.dark_mode)) {
+        if (section != "application") {
+            continue;
+        }
+        if (key == "theme" || key == "dark_theme" || key == "light_theme") {
+            const auto value = lowercase(trim(line.substr(separator + 1)));
+            const auto option = std::find_if(model::kThemeOptions.begin(), model::kThemeOptions.end(),
+                [&](const auto& theme) { return value == theme.key; });
+            if (option == model::kThemeOptions.end() ||
+                (key == "dark_theme" && !option->dark) ||
+                (key == "light_theme" && option->dark)) {
+                error = "invalid " + key + " value at line " + std::to_string(line_number);
+                return false;
+            }
+            if (key == "dark_theme") themes.dark = option->theme;
+            else if (key == "light_theme") themes.light = option->theme;
+            else explicit_theme = option->theme;
+        } else if (key == "dark_mode") {
+            bool dark = false;
+            if (!parse_bool(line.substr(separator + 1), dark)) {
                 error = "invalid dark_mode value at line " + std::to_string(line_number);
                 return false;
             }
+            legacy_theme = dark ? model::AppTheme::Black : model::AppTheme::Sand;
         }
     }
 
+    themes.select(explicit_theme.value_or(legacy_theme));
+    config.themes = themes;
     return true;
 }
 
@@ -127,40 +151,49 @@ bool save_application_config(const std::string& path,
     std::vector<std::string> updated;
     bool in_application_section = false;
     bool found_application_section = false;
-    bool wrote_dark_mode = false;
-    const std::string dark_mode_line = config.dark_mode ? "dark_mode=yes" : "dark_mode=no";
+    bool wrote_theme = false;
+    const std::array<std::string, 3> theme_lines{{
+        std::string("theme=") + model::theme_option(config.themes.active).key,
+        std::string("dark_theme=") + model::theme_option(config.themes.dark).key,
+        std::string("light_theme=") + model::theme_option(config.themes.light).key,
+    }};
+    const auto write_theme = [&] {
+        updated.insert(updated.end(), theme_lines.begin(), theme_lines.end());
+        wrote_theme = true;
+    };
 
     for (const auto& current_line : lines) {
         const auto normalized = trim(current_line);
         const bool section_header = normalized.size() >= 2 && normalized.front() == '[' &&
                                     normalized.back() == ']';
         if (section_header) {
-            if (in_application_section && !wrote_dark_mode) {
-                updated.push_back(dark_mode_line);
-                wrote_dark_mode = true;
+            if (in_application_section && !wrote_theme) {
+                write_theme();
             }
             in_application_section = is_section(current_line, "application");
             found_application_section = found_application_section || in_application_section;
         }
 
-        if (in_application_section && is_key(current_line, "dark_mode")) {
-            if (!wrote_dark_mode) {
-                updated.push_back(dark_mode_line);
-                wrote_dark_mode = true;
+        if (in_application_section && (is_key(current_line, "theme") ||
+                                       is_key(current_line, "dark_mode") ||
+                                       is_key(current_line, "dark_theme") ||
+                                       is_key(current_line, "light_theme"))) {
+            if (!wrote_theme) {
+                write_theme();
             }
             continue;
         }
         updated.push_back(current_line);
     }
 
-    if (!wrote_dark_mode) {
+    if (!wrote_theme) {
         if (!updated.empty() && !updated.back().empty()) {
             updated.emplace_back();
         }
         if (!found_application_section) {
             updated.emplace_back("[application]");
         }
-        updated.push_back(dark_mode_line);
+        write_theme();
     }
 
     std::ofstream output(path, std::ios::trunc);

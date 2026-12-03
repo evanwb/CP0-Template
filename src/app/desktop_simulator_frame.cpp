@@ -5,6 +5,7 @@
  */
 
 #include "desktop_simulator_frame.h"
+#include "app_theme.h"
 
 #if USE_DESKTOP
 
@@ -65,6 +66,11 @@ uint32_t map_control_key(SDL_Keycode key) {
         case SDLK_4:
         case SDLK_KP_4:
             return '4';
+        case SDLK_6:
+        case SDLK_KP_6:
+            return '6';
+        case SDLK_t:
+            return 't';
         default:
             return 0;
     }
@@ -267,20 +273,21 @@ bool DesktopSimulatorFrame::initialize_display() {
     return true;
 }
 
-void DesktopSimulatorFrame::bind_dark_mode(lv_subject_t* dark_mode_subject) {
-    if (!dark_mode_subject) {
+void DesktopSimulatorFrame::bind_theme(lv_subject_t* theme_subject) {
+    if (!theme_subject) {
         return;
     }
     if (theme_observer_) {
         lv_observer_remove(theme_observer_);
     }
-    theme_observer_ = lv_subject_add_observer(dark_mode_subject, theme_observer, this);
+    theme_observer_ = lv_subject_add_observer(theme_subject, theme_observer, this);
 }
 
 void DesktopSimulatorFrame::theme_observer(lv_observer_t* observer, lv_subject_t* subject) {
     auto* frame = static_cast<DesktopSimulatorFrame*>(lv_observer_get_user_data(observer));
     if (frame) {
-        frame->set_dark_mode(lv_subject_get_int(subject) != 0);
+        const auto theme = static_cast<model::AppTheme>(lv_subject_get_int(subject));
+        frame->set_dark_mode(model::theme_option(theme).dark);
     }
 }
 
@@ -326,6 +333,10 @@ bool DesktopSimulatorFrame::process_events() {
     SDL_Event event{};
     while (SDL_PollEvent(&event)) {
         handle_event(event, running);
+    }
+    // A stationary pressed pointer still needs input reads to detect a hold.
+    if (running && pointer_pressed_) {
+        lv_indev_read(pointer_);
     }
     return running;
 }
@@ -387,7 +398,7 @@ void DesktopSimulatorFrame::handle_event(const SDL_Event& event, bool& running) 
                 std::copy_n(reinterpret_cast<const uint8_t*>(cursor),
                             std::min<uint32_t>(length, sizeof(key)),
                             reinterpret_cast<uint8_t*>(&key));
-                if (keypad_ && key != '4') {
+                if (keypad_ && key != '4' && key != '6' && key != 't' && key != 'T') {
                     keypad_->emit_key(key);
                 }
                 cursor += length;

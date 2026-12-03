@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "app_theme.h"
 #include "lvgl.h"
 
 namespace view {
@@ -33,7 +34,8 @@ struct ThemePalette {
     lv_color_t error;
 };
 
-ThemePalette palette(bool dark_mode);
-void apply_lvgl_theme(lv_display_t* display, bool dark_mode, const lv_font_t* font = LV_FONT_DEFAULT);
+ThemePalette palette(model::AppTheme theme);
+void apply_lvgl_theme(lv_display_t* display, model::AppTheme theme,
+                      const lv_font_t* font = LV_FONT_DEFAULT);
 
 } // namespace view

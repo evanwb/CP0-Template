@@ -23,16 +23,20 @@ public:
 
     lv_subject_t* title_subject();
     lv_subject_t* greeting_subject();
-    lv_subject_t* dark_mode_subject();
+    lv_subject_t* theme_subject();
+    lv_subject_t* theme_picker_subject();
     lv_subject_t* current_page_subject();
     lv_subject_t* counter_subject();
     lv_subject_t* bold_text_subject();
     lv_subject_t* info_visible_subject();
     lv_subject_t* quit_requested_subject();
 
-    bool is_dark_mode() const;
-    void set_dark_mode(bool enabled);
-    void toggle_dark_mode();
+    model::AppTheme theme() const;
+    const model::ThemeSelection& themes() const { return model_.themes(); }
+    void set_theme(model::AppTheme theme);
+    void set_themes(model::ThemeSelection themes);
+    void toggle_theme();
+    void set_theme_picker_visible(bool visible);
 
     model::AppPage current_page() const;
     void show_apple_page();
@@ -50,7 +54,8 @@ private:
     model::BaseModel model_;
     reactive::StringSubject<32> title_subject_;
     reactive::StringSubject<32> greeting_subject_;
-    reactive::BoolSubject dark_mode_subject_;
+    reactive::IntSubject theme_subject_;
+    reactive::BoolSubject theme_picker_subject_{false};
     reactive::IntSubject current_page_subject_;
     reactive::IntSubject counter_subject_;
     reactive::BoolSubject bold_text_subject_;

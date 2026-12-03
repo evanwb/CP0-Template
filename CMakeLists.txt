@@ -469,6 +469,7 @@ target_include_directories(${PROJECT_NAME}_reactive
 target_link_libraries(${PROJECT_NAME}_reactive
     PUBLIC
         lvgl
+        ${PROJECT_NAME}_model
 )
 
 file(GLOB_RECURSE UI_SOURCES CONFIGURE_DEPENDS

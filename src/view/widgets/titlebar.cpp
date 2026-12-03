@@ -55,13 +55,13 @@ const char* battery_icon(int32_t capacity_percent, bool charging) {
 }
 
 void configure_label(lv_obj_t* label,
-                     lv_subject_t* dark_mode_subject,
+                     lv_subject_t* theme_subject,
                      const lv_font_t* font,
                      int32_t width) {
     lv_obj_set_width(label, width);
     lv_obj_set_style_text_font(label, font, 0);
     lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
-    reactive::bind_theme(label, dark_mode_subject, reactive::ThemeRole::Text);
+    reactive::bind_theme(label, theme_subject, reactive::ThemeRole::Text);
 }
 
 void set_visible(lv_obj_t* obj, bool visible) {
@@ -95,7 +95,7 @@ void TitleBar::build() {
     lv_obj_set_size(core_obj_, kScreenWidth - 2 * kScreenMargin, kTitleBarHeight - 5);
     lv_obj_align(core_obj_, LV_ALIGN_TOP_MID, 0, 4);
     lv_obj_clear_flag(core_obj_, LV_OBJ_FLAG_SCROLLABLE);
-    reactive::bind_theme(core_obj_, view_model_.dark_mode_subject(), reactive::ThemeRole::Bar);
+    reactive::bind_theme(core_obj_, view_model_.theme_subject(), reactive::ThemeRole::Bar);
 
     auto* mark = lv_label_create(core_obj_);
     lv_label_set_text(mark, "<>");
@@ -104,7 +104,7 @@ void TitleBar::build() {
     lv_obj_set_style_text_font(mark, &lv_font_montserrat_10, 0);
     lv_obj_set_style_pad_top(mark, 2, 0);
     lv_obj_align(mark, LV_ALIGN_LEFT_MID, 6, 0);
-    reactive::bind_theme(mark, view_model_.dark_mode_subject(), reactive::ThemeRole::Keycap);
+    reactive::bind_theme(mark, view_model_.theme_subject(), reactive::ThemeRole::Keycap);
 
     auto* title = lv_label_create(core_obj_);
     lv_label_bind_text(title, view_model_.title_subject(), nullptr);
@@ -113,7 +113,7 @@ void TitleBar::build() {
     const lv_font_t* title_font = assets_.load_standard_font(14);
     lv_obj_set_style_text_font(title, title_font ? title_font : &lv_font_montserrat_14, 0);
     lv_obj_align(title, LV_ALIGN_LEFT_MID, 35, 0);
-    reactive::bind_theme(title, view_model_.dark_mode_subject(), reactive::ThemeRole::AccentText);
+    reactive::bind_theme(title, view_model_.theme_subject(), reactive::ThemeRole::AccentText);
 
     auto* status = lv_obj_create(core_obj_);
     lv_obj_remove_style_all(status);
@@ -134,15 +134,15 @@ void TitleBar::build() {
         status_font = &lv_font_montserrat_12;
     }
     wifi_label_ = lv_label_create(status);
-    configure_label(wifi_label_, view_model_.dark_mode_subject(), icon_font, 18);
+    configure_label(wifi_label_, view_model_.theme_subject(), icon_font, 18);
     ethernet_label_ = lv_label_create(status);
-    configure_label(ethernet_label_, view_model_.dark_mode_subject(), icon_font, 18);
+    configure_label(ethernet_label_, view_model_.theme_subject(), icon_font, 18);
     battery_icon_label_ = lv_label_create(status);
-    configure_label(battery_icon_label_, view_model_.dark_mode_subject(), icon_font, 18);
+    configure_label(battery_icon_label_, view_model_.theme_subject(), icon_font, 18);
     battery_percent_label_ = lv_label_create(status);
-    configure_label(battery_percent_label_, view_model_.dark_mode_subject(), status_font, 31);
+    configure_label(battery_percent_label_, view_model_.theme_subject(), status_font, 31);
     time_label_ = lv_label_create(status);
-    configure_label(time_label_, view_model_.dark_mode_subject(), status_font, 35);
+    configure_label(time_label_, view_model_.theme_subject(), status_font, 35);
 
     refresh_time();
     refresh_device_status();

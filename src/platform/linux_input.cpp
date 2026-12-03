@@ -191,6 +191,19 @@ uint32_t map_evdev_key(uint16_t code) {
             return LV_KEY_LEFT;
         case KEY_RIGHT:
             return LV_KEY_RIGHT;
+        case KEY_UP:
+            return LV_KEY_UP;
+        case KEY_DOWN:
+            return LV_KEY_DOWN;
+        case KEY_ENTER:
+        case KEY_KPENTER:
+            return LV_KEY_ENTER;
+        case KEY_F:
+            return 'f';
+        case KEY_X:
+            return 'x';
+        case KEY_T:
+            return 't';
         case KEY_Z:
             return 'z';
         case KEY_C:
